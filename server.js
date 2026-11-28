@@ -1,3 +1,31 @@
+const express = require('express');
+const TelegramBot = require('node-telegram-bot-api');
+const axios = require('axios');
+const multer = require('multer');
+const FormData = require('form-data');
+const config = require('./config');
+
+const app = express();
+app.use(express.json());
+const upload = multer();
+
+const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
+const users = {};
+const getUser = (id) => users[id] || (users[id] = { id, credits: 1, refs: 0 });
+
+bot.onText(/\/start(?:\s+(\d+))?/, (msg, match) => {
+  const uid = msg.from.id;
+  const user = getUser(uid);
+  const ref = match[1] ? Number(match[1]) : null;
+  if (ref && ref !== uid && users[ref] && users[ref].refs < 3 && !user.refBy) {
+    user.refBy = ref; users[ref].refs++; users[ref].credits++;
+    bot.sendMessage(ref, '🎁 Друг присоединился! +1 проверка.');
+  }
+  bot.sendMessage(uid, '🎭 WithoutMask AI готов к работе!', {
+    reply_markup: { inline_keyboard: [[{ text: '🚀 Открыть чат-рулетку', web_app: { url: process.env.RENDER_EXTERNAL_URL || 'https://withoutmask-app.onrender.com' } }]] }
+  });
+});
+
 bot.onText(/\/bonus/, (msg) => { getUser(msg.from.id).credits += 10; bot.sendMessage(msg.from.id, '🎁 +10 кредитов!'); });
 bot.on('pre_checkout_query', (q) => bot.answerPreCheckoutQuery(q.id, true));
 bot.on('successful_payment', (msg) => { getUser(msg.from.id).credits++; });
