@@ -48,7 +48,9 @@ input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px
   </div>
   <div id="wbox" class="wbox" style="display:none">
     <div>USDT (TRC20) — 0.75 USDT: <b style="color:#eab308">TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT</b></div>
-    <button onclick="navigator.clipboard.writeText('TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT');alert('Copied!')" style="padding:6px">📋 Copy</button>
+    <button onclick="navigator.clipboard.writeText('TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT');alert('Copied!')" style="padding:6px">📋 Copy Wallet</button>
+    <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
+    <button class="green" onclick="verifyTx()" id="t_vtx">✅ Verify Payment (Auto +1)</button>
   </div>
 </div>
 <script>
@@ -57,10 +59,10 @@ const uid=tg?.initDataUnsafe?.user?.id||localStorage.getItem('wm_u')||(localStor
 const myCode='WM-'+String(uid).slice(-4); document.getElementById('myid').innerText='#'+myCode;
 let curPeer='', mr=null, chunks=[];
 const D={
-  en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
-  zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
-  es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
-  ar:{bal:'الرصيد',g0:'الكل',g1:'ذكر',g2:'أنثى',find:'🚀 بحث / اتصال',fav:'⭐ حفظ جهة الاتصال',flist:'⭐ جهات الاتصال المحفوظة (مجاني):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'}
+  en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT',vtx:'✅ Verify Payment (Auto +1)'},
+  zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT',vtx:'✅ 验证支付 (自动 +1)'},
+  es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT',vtx:'✅ Verificar Pago (Auto +1)'},
+  ar:{bal:'الرصيد',g0:'الكل',g1:'ذكر',g2:'أنثى',find:'🚀 بحث / اتصال',fav:'⭐ حفظ جهة الاتصال',flist:'⭐ جهات الاتصال المحفوظة (مجاني):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT',vtx:'✅ التحقق من الدفع (تلقائي +1)'}
 };
 function setLang(l){const t=D[l]||D.en;for(let k in t){const e=document.getElementById('t_'+k);if(e)e.innerText=t[k];}}
 const ul=(tg?.initDataUnsafe?.user?.language_code||navigator.language||'en').slice(0,2);
@@ -98,5 +100,12 @@ async function rec(){
 }
 async function stars(){const r=await fetch('/api/invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})});const d=await r.json();if(d.link&&tg)tg.openInvoice(d.link);}
 function usdt(){const w=document.getElementById('wbox');w.style.display=w.style.display==='none'?'block':'none';}
+async function verifyTx(){
+  const tx=document.getElementById('txid').value.trim(); if(!tx)return;
+  const b=document.getElementById('t_vtx'); b.innerText='⏳ Checking...';
+  const r=await fetch('/api/verify-usdt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,tx})});
+  const d=await r.json(); b.innerText='✅ Verify Payment (Auto +1)';
+  if(d.credits!==undefined){document.getElementById('bal').innerText=d.credits;document.getElementById('txid').value='';alert('✅ +1 Credit added!');}else{alert(d.error);}
+}
 </script></body></html>`
 };
