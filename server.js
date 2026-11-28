@@ -11,6 +11,9 @@ const upload = multer();
 
 const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 const users = {};
+const usedTx = new Set();
+const MY_WALLET = 'TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT';
+const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
 const getUser = (id) => users[id] || (users[id] = { id, credits: 1, refs: 0 });
 
 async function analyzeVoice(buffer, filename, mime, lang = 'en') {
@@ -85,6 +88,24 @@ app.post('/api/voice', upload.single('audio'), async (req, res) => {
     user.credits++;
     res.json({ credits: user.credits, error: 'Error: ' + (e.response?.data?.error?.message || e.message) });
   }
+});
+
+app.post('/api/verify-usdt', async (req, res) => {
+  const { uid, tx } = req.body;
+  if (!tx || tx.length < 20) return res.json({ error: 'Invalid TxID hash' });
+  if (usedTx.has(tx)) return res.json({ error: 'This TxID was already used!' });
+  try {
+    const r = await axios.get(`https://apilist.tronscanapi.com/api/transaction-info?hash=${tx}`);
+    const d = r.data;
+    const tr = (d.trc20TransferInfo || []).find(t => t.contract_address === USDT_CONTRACT && t.to_address === MY_WALLET);
+    if (!d.confirmed || d.contractRet !== 'SUCCESS' || !tr || Number(tr.amount_str) < 750000) {
+      return res.json({ error: 'Payment not confirmed or amount < 0.75 USDT' });
+    }
+    usedTx.add(tx);
+    const user = getUser(uid);
+    user.credits++;
+    res.json({ credits: user.credits });
+  } catch (e) { res.json({ error: 'Blockchain check failed, try again in 30s' }); }
 });
 
 app.post('/api/invoice', async (req, res) => {
