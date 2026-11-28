@@ -13,32 +13,32 @@ input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px
 .fav{display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:8px;border-radius:6px;margin-top:6px}
 </style></head><body>
 <div class="card row" style="justify-content:space-between">
-  <div><b>🎭 WithoutMask</b> | <span id="t_bal">Баланс</span>: <b id="bal">1</b><br><small style="color:#94a3b8">ID: <b id="myid" style="color:#38bdf8"></b></small></div>
+  <div><b>🎭 WithoutMask</b> | <span id="t_bal">Credits</span>: <b id="bal">1</b><br><small style="color:#94a3b8">ID: <b id="myid" style="color:#38bdf8"></b></small></div>
   <select id="lang" onchange="setLang(this.value)" style="width:auto;padding:6px;margin:0">
-    <option value="ru">🇷🇺 RU</option><option value="en">🇺🇸 EN</option><option value="zh">🇨🇳 ZH</option><option value="es">🇪🇸 ES</option><option value="ar">🇦🇪 AR</option>
+    <option value="en">🇺🇸 EN</option><option value="zh">🇨🇳 ZH</option><option value="es">🇪🇸 ES</option><option value="ar">🇦🇪 AR</option>
   </select>
 </div>
 <div class="card">
   <div class="row">
-    <select id="gender"><option value="any" id="t_g0">Любой пол</option><option value="m" id="t_g1">Мужской</option><option value="f" id="t_g2">Женский</option></select>
-    <input id="callid" placeholder="Код друга #WM-..." style="margin-top:6px">
+    <select id="gender"><option value="any" id="t_g0">Any</option><option value="m" id="t_g1">Male</option><option value="f" id="t_g2">Female</option></select>
+    <input id="callid" placeholder="Friend ID #WM-..." style="margin-top:6px">
   </div>
-  <button class="green" onclick="find()" id="t_find">🚀 Найти / Позвать собеседника</button>
+  <button class="green" onclick="find()" id="t_find">🚀 Find / Call Partner</button>
   <div id="box" style="margin-top:12px;display:none">
     <div class="row" style="margin-bottom:6px">
-      <button onclick="saveFav()" id="t_fav" style="margin:0;background:#6366f1">⭐ Сохранить контакт</button>
+      <button onclick="saveFav()" id="t_fav" style="margin:0;background:#6366f1">⭐ Save Contact</button>
       <button class="red" onclick="blk()" id="t_blk" style="margin:0;width:auto;padding:10px 14px">🚫</button>
     </div>
     <div id="msgs" style="height:150px;overflow-y:auto;background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;font-size:14px"></div>
     <div class="row">
-      <input id="in" placeholder="Текст / Message...">
+      <input id="in" placeholder="Type message...">
       <button onclick="send()" style="width:auto;padding:10px 14px">➤</button>
       <button id="mic" onclick="rec()" class="gold" style="width:auto;padding:10px 14px">🎤</button>
     </div>
   </div>
 </div>
 <div class="card">
-  <b id="t_flist">⭐ Сохранённые контакты (Бесплатно):</b>
+  <b id="t_flist">⭐ Saved Contacts (Free):</b>
   <div id="flist"></div>
 </div>
 <div class="card">
@@ -57,7 +57,6 @@ const uid=tg?.initDataUnsafe?.user?.id||localStorage.getItem('wm_u')||(localStor
 const myCode='WM-'+String(uid).slice(-4); document.getElementById('myid').innerText='#'+myCode;
 let curPeer='', mr=null, chunks=[];
 const D={
-  ru:{bal:'Баланс',g0:'Любой пол',g1:'Мужской',g2:'Женский',find:'🚀 Найти / Позвать собеседника',fav:'⭐ Сохранить контакт',flist:'⭐ Сохранённые контакты (Бесплатно):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
   en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
   zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
   es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT'},
