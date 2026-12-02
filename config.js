@@ -1,4 +1,4 @@
-# WithoutMask AI Config (Fixed Video Circles)
+# WithoutMask AI Config (Clean Video Circles)
 
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
@@ -72,9 +72,10 @@ function find(c){
   const v=c||document.getElementById('callid').value.replace('#','').trim();
   curPeer=v||'WM-'+Math.floor(1000+Math.random()*9000);
   document.getElementById('box').style.display='block';
-  document.getElementById('msgs').innerHTML='<div><i>Connected with <b>#'+curPeer+'</b>! AI Auto-Translate ON.</i></div>';
+  const m=document.getElementById('msgs'); m.innerHTML='';
+  const d=document.createElement('div'); d.innerText='Connected with #'+curPeer+'! AI Auto-Translate ON.'; m.appendChild(d);
 }
-function send(){const v=document.getElementById('in').value;if(!v)return;document.getElementById('msgs').innerHTML+='<div><b>You:</b> '+v+'</div>';document.getElementById('in').value='';}
+function send(){const v=document.getElementById('in').value;if(!v)return;const d=document.createElement('div');d.innerText='You: '+v;document.getElementById('msgs').appendChild(d);document.getElementById('in').value='';}
 function blk(){alert('Blocked!');document.getElementById('box').style.display='none';}
 function saveFav(){
   if(!curPeer)return; let f=JSON.parse(localStorage.getItem('wm_f')||'[]');
@@ -82,7 +83,13 @@ function saveFav(){
 }
 function renderFav(){
   let f=JSON.parse(localStorage.getItem('wm_f')||'[]');
-  document.getElementById('flist').innerHTML=f.map(x=>'<div class="fav"><span>👤 #'+x+'</span><button data-id="'+x+'" onclick="find(this.dataset.id)" style="width:auto;margin:0;padding:4px 10px">💬</button></div>').join('');
+  const el=document.getElementById('flist'); el.innerHTML='';
+  f.forEach(x=>{
+    const row=document.createElement('div'); row.className='fav';
+    row.innerHTML='<span>👤 #'+x+'</span>';
+    const b=document.createElement('button'); b.innerText='💬'; b.style.cssText='width:auto;margin:0;padding:4px 10px';
+    b.onclick=()=>find(x); row.appendChild(b); el.appendChild(row);
+  });
 }
 renderFav();
 async function rec(vid){
@@ -94,10 +101,11 @@ async function rec(vid){
     mr.onstop=async()=>{
       s.getTracks().forEach(t=>t.stop()); b.innerText='⏳';
       const blob=new Blob(chunks,{type:vid?'video/webm':'audio/webm'});
-      if(vid)document.getElementById('msgs').innerHTML+='<video class="vnote" src="'+URL.createObjectURL(blob)+'" autoplay loop muted playsinline></video>';
+      const m=document.getElementById('msgs');
+      if(vid){const v=document.createElement('video');v.className='vnote';v.src=URL.createObjectURL(blob);v.autoplay=true;v.loop=true;v.muted=true;v.playsInline=true;m.appendChild(v);}
       const fd=new FormData(); fd.append('audio',blob,'v.webm'); fd.append('uid',uid); fd.append('lang',document.getElementById('lang').value);
       const r=await fetch('/api/voice',{method:'POST',body:fd}); const d=await r.json(); b.innerText=vid?'📹':'🎤';
-      document.getElementById('msgs').innerHTML+='<div style="color:#38bdf8"><b>'+(vid?'📹':'🎤')+' AI:</b> '+(d.result||d.error)+'</div>';
+      const res=document.createElement('div'); res.style.color='#38bdf8'; res.innerText=(vid?'📹':'🎤')+' AI: '+(d.result||d.error); m.appendChild(res);
       if(d.credits!==undefined)document.getElementById('bal').innerText=d.credits;
     };
     mr.start(); b.innerText='⏹️'; setTimeout(()=>{if(mr.state==='recording')mr.stop();},vid?7000:15000);
