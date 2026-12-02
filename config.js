@@ -119,8 +119,6 @@ async function verifyTx(){
   const r=await fetch('/api/verify-usdt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,tx})});
   const d=await r.json(); b.innerText='✅ Verify Payment (Auto +1)';
   if(d.credits!==undefined){document.getElementById('bal').innerText=d.credits;document.getElementById('txid').value='';alert('✅ +1 Credit added!');}else{alert(d.error);}
-}
-</script></body></html>`
-};
+
 
 
