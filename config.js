@@ -67,39 +67,26 @@ function setLang(l){const t=D[l]||D.en;for(let k in t){const e=document.getEleme
 const ul=(tg?.initDataUnsafe?.user?.language_code||navigator.language||'en').slice(0,2);
 const initL=D[ul]?ul:'en'; document.getElementById('lang').value=initL; setLang(initL);
 function find(c){
-  const v=c||document.getElementById('callid').value.replace('#','').trim();
-  curPeer=v||'WM-'+Math.floor(1000+Math.random()*9000);
+  curPeer=c||document.getElementById('callid').value.replace('#','').trim()||'WM-'+Math.floor(1000+Math.random()*9000);
   document.getElementById('box').style.display='block';
-  const m=document.getElementById('msgs'); m.innerHTML='';
-  const d=document.createElement('div'); d.innerText='Connected with #'+curPeer+'! AI Auto-Translate ON.'; m.appendChild(d);
+  const m=document.getElementById('msgs'); m.innerHTML=''; const d=document.createElement('div'); d.innerText='Connected with #'+curPeer+'! AI Auto-Translate ON.'; m.appendChild(d);
 }
 function send(){const v=document.getElementById('in').value;if(!v)return;const d=document.createElement('div');d.innerText='You: '+v;document.getElementById('msgs').appendChild(d);document.getElementById('in').value='';}
 function blk(){alert('Blocked!');document.getElementById('box').style.display='none';}
-function saveFav(){
-  if(!curPeer)return; let f=JSON.parse(localStorage.getItem('wm_f')||'[]');
-  if(!f.includes(curPeer)){f.push(curPeer);localStorage.setItem('wm_f',JSON.stringify(f));} renderFav();
-}
+function saveFav(){if(!curPeer)return;let f=JSON.parse(localStorage.getItem('wm_f')||'[]');if(!f.includes(curPeer)){f.push(curPeer);localStorage.setItem('wm_f',JSON.stringify(f));}renderFav();}
 function renderFav(){
-  let f=JSON.parse(localStorage.getItem('wm_f')||'[]');
-  const el=document.getElementById('flist'); el.innerHTML='';
-  f.forEach(x=>{
-    const row=document.createElement('div'); row.className='fav';
-    row.innerHTML='<span>👤 #'+x+'</span>';
-    const b=document.createElement('button'); b.innerText='💬'; b.style.cssText='width:auto;margin:0;padding:4px 10px';
-    b.onclick=()=>find(x); row.appendChild(b); el.appendChild(row);
-  });
+  let f=JSON.parse(localStorage.getItem('wm_f')||'[]'); const el=document.getElementById('flist'); el.innerHTML='';
+  f.forEach(x=>{const r=document.createElement('div');r.className='fav';r.innerHTML='<span>👤 #'+x+'</span>';const b=document.createElement('button');b.innerText='💬';b.style.cssText='width:auto;margin:0;padding:4px 10px';b.onclick=()=>find(x);r.appendChild(b);el.appendChild(r);});
 }
 renderFav();
 async function rec(vid){
   const b=document.getElementById(vid?'cam':'mic');
   if(!mr||mr.state==='inactive'){
     const s=await navigator.mediaDevices.getUserMedia(vid?{audio:true,video:{width:240,height:240,facingMode:'user'}}:{audio:true});
-    mr=new MediaRecorder(s); chunks=[];
-    mr.ondataavailable=e=>chunks.push(e.data);
+    mr=new MediaRecorder(s); chunks=[]; mr.ondataavailable=e=>chunks.push(e.data);
     mr.onstop=async()=>{
       s.getTracks().forEach(t=>t.stop()); b.innerText='⏳';
-      const blob=new Blob(chunks,{type:vid?'video/webm':'audio/webm'});
-      const m=document.getElementById('msgs');
+      const blob=new Blob(chunks,{type:vid?'video/webm':'audio/webm'}); const m=document.getElementById('msgs');
       if(vid){const v=document.createElement('video');v.className='vnote';v.src=URL.createObjectURL(blob);v.autoplay=true;v.loop=true;v.muted=true;v.playsInline=true;m.appendChild(v);}
       const fd=new FormData(); fd.append('audio',blob,'v.webm'); fd.append('uid',uid); fd.append('lang',document.getElementById('lang').value);
       const r=await fetch('/api/voice',{method:'POST',body:fd}); const d=await r.json(); b.innerText=vid?'📹':'🎤';
@@ -112,11 +99,12 @@ async function rec(vid){
 async function stars(){const r=await fetch('/api/invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})});const d=await r.json();if(d.link&&tg)tg.openInvoice(d.link);}
 function usdt(){const w=document.getElementById('wbox');w.style.display=w.style.display==='none'?'block':'none';}
 async function verifyTx(){
-  const tx=document.getElementById('txid').value.trim(); if(!tx)return;
-  const b=document.getElementById('t_vtx'); b.innerText='⏳ Checking...';
+  const tx=document.getElementById('txid').value.trim(); if(!tx)return; const b=document.getElementById('t_vtx'); b.innerText='⏳ Checking...';
   const r=await fetch('/api/verify-usdt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,tx})});
   const d=await r.json(); b.innerText='✅ Verify Payment (Auto +1)';
   if(d.credits!==undefined){document.getElementById('bal').innerText=d.credits;document.getElementById('txid').value='';alert('✅ +1 Credit added!');}else{alert(d.error);}
-
+}
+</script></body></html>`
+};
 
 
