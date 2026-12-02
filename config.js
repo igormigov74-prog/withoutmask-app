@@ -1,4 +1,4 @@
-# WithoutMask AI Config (Voice + Video Circles)
+# WithoutMask AI Config (Fixed Video Circles)
 
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
@@ -82,7 +82,7 @@ function saveFav(){
 }
 function renderFav(){
   let f=JSON.parse(localStorage.getItem('wm_f')||'[]');
-  document.getElementById('flist').innerHTML=f.map(x=>'<div class="fav"><span>👤 #'+x+'</span><button onclick="find(\\''+x+'\\')" style="width:auto;margin:0;padding:4px 10px">💬</button></div>').join('');
+  document.getElementById('flist').innerHTML=f.map(x=>'<div class="fav"><span>👤 #'+x+'</span><button data-id="'+x+'" onclick="find(this.dataset.id)" style="width:auto;margin:0;padding:4px 10px">💬</button></div>').join('');
 }
 renderFav();
 async function rec(vid){
