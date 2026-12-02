@@ -1,3 +1,5 @@
+# WithoutMask AI Config (Voice + Video Circles)
+
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -11,6 +13,7 @@ input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px
 .row{display:flex;gap:6px;align-items:center}
 .wbox{background:#0f172a;padding:10px;border-radius:8px;border:1px dashed #eab308;margin-top:8px;word-break:break-all;font-size:12px}
 .fav{display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:8px;border-radius:6px;margin-top:6px}
+video.vnote{width:140px;height:140px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8;margin:6px 0;display:block}
 </style></head><body>
 <div class="card row" style="justify-content:space-between">
   <div><b>🎭 WithoutMask</b> | <span id="t_bal">Credits</span>: <b id="bal">1</b><br><small style="color:#94a3b8">ID: <b id="myid" style="color:#38bdf8"></b></small></div>
@@ -21,26 +24,24 @@ input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px
 <div class="card">
   <div class="row">
     <select id="gender"><option value="any" id="t_g0">Any</option><option value="m" id="t_g1">Male</option><option value="f" id="t_g2">Female</option></select>
-    <input id="callid" placeholder="Friend ID #WM-..." style="margin-top:6px">
+    <input id="callid" placeholder="Friend ID #WM-...">
   </div>
   <button class="green" onclick="find()" id="t_find">🚀 Find / Call Partner</button>
   <div id="box" style="margin-top:12px;display:none">
     <div class="row" style="margin-bottom:6px">
       <button onclick="saveFav()" id="t_fav" style="margin:0;background:#6366f1">⭐ Save Contact</button>
-      <button class="red" onclick="blk()" id="t_blk" style="margin:0;width:auto;padding:10px 14px">🚫</button>
+      <button class="red" onclick="blk()" style="margin:0;width:auto;padding:10px 14px">🚫</button>
     </div>
-    <div id="msgs" style="height:150px;overflow-y:auto;background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;font-size:14px"></div>
+    <div id="msgs" style="height:180px;overflow-y:auto;background:#0f172a;padding:10px;border-radius:8px;border:1px solid #334155;font-size:14px"></div>
     <div class="row">
-      <input id="in" placeholder="Type message...">
-      <button onclick="send()" style="width:auto;padding:10px 14px">➤</button>
-      <button id="mic" onclick="rec()" class="gold" style="width:auto;padding:10px 14px">🎤</button>
+      <input id="in" placeholder="Message...">
+      <button onclick="send()" style="width:auto;padding:10px 12px">➤</button>
+      <button id="mic" onclick="rec(false)" class="gold" style="width:auto;padding:10px 12px">🎤</button>
+      <button id="cam" onclick="rec(true)" style="width:auto;padding:10px 12px;background:#ec4899">📹</button>
     </div>
   </div>
 </div>
-<div class="card">
-  <b id="t_flist">⭐ Saved Contacts (Free):</b>
-  <div id="flist"></div>
-</div>
+<div class="card"><b id="t_flist">⭐ Saved Contacts (Free):</b><div id="flist"></div></div>
 <div class="card">
   <div class="row">
     <button class="green" onclick="stars()" id="t_stars" style="margin:0">⭐ 35 Stars</button>
@@ -56,7 +57,7 @@ input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px
 <script>
 const tg=window.Telegram?.WebApp; if(tg)tg.expand();
 const uid=tg?.initDataUnsafe?.user?.id||localStorage.getItem('wm_u')||(localStorage.setItem('wm_u',Math.floor(1000+Math.random()*9000)),localStorage.getItem('wm_u'));
-const myCode='WM-'+String(uid).slice(-4); document.getElementById('myid').innerText='#'+myCode;
+document.getElementById('myid').innerText='#WM-'+String(uid).slice(-4);
 let curPeer='', mr=null, chunks=[];
 const D={
   en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',stars:'⭐ 35 Stars',usdt:'💎 0.75 USDT',vtx:'✅ Verify Payment (Auto +1)'},
@@ -84,18 +85,22 @@ function renderFav(){
   document.getElementById('flist').innerHTML=f.map(x=>'<div class="fav"><span>👤 #'+x+'</span><button onclick="find(\\''+x+'\\')" style="width:auto;margin:0;padding:4px 10px">💬</button></div>').join('');
 }
 renderFav();
-async function rec(){
-  const b=document.getElementById('mic');
+async function rec(vid){
+  const b=document.getElementById(vid?'cam':'mic');
   if(!mr||mr.state==='inactive'){
-    const s=await navigator.mediaDevices.getUserMedia({audio:true}); mr=new MediaRecorder(s); chunks=[];
+    const s=await navigator.mediaDevices.getUserMedia(vid?{audio:true,video:{width:240,height:240,facingMode:'user'}}:{audio:true});
+    mr=new MediaRecorder(s); chunks=[];
     mr.ondataavailable=e=>chunks.push(e.data);
     mr.onstop=async()=>{
-      b.innerText='⏳'; const fd=new FormData(); fd.append('audio',new Blob(chunks,{type:'audio/webm'}),'v.webm'); fd.append('uid',uid); fd.append('lang',document.getElementById('lang').value);
-      const r=await fetch('/api/voice',{method:'POST',body:fd}); const d=await r.json(); b.innerText='🎤';
-      document.getElementById('msgs').innerHTML+='<div style="color:#38bdf8"><b>🎤 AI:</b> '+(d.result||d.error)+'</div>';
+      s.getTracks().forEach(t=>t.stop()); b.innerText='⏳';
+      const blob=new Blob(chunks,{type:vid?'video/webm':'audio/webm'});
+      if(vid)document.getElementById('msgs').innerHTML+='<video class="vnote" src="'+URL.createObjectURL(blob)+'" autoplay loop muted playsinline></video>';
+      const fd=new FormData(); fd.append('audio',blob,'v.webm'); fd.append('uid',uid); fd.append('lang',document.getElementById('lang').value);
+      const r=await fetch('/api/voice',{method:'POST',body:fd}); const d=await r.json(); b.innerText=vid?'📹':'🎤';
+      document.getElementById('msgs').innerHTML+='<div style="color:#38bdf8"><b>'+(vid?'📹':'🎤')+' AI:</b> '+(d.result||d.error)+'</div>';
       if(d.credits!==undefined)document.getElementById('bal').innerText=d.credits;
     };
-    mr.start(); b.innerText='⏹️'; setTimeout(()=>{if(mr.state==='recording')mr.stop();},15000);
+    mr.start(); b.innerText='⏹️'; setTimeout(()=>{if(mr.state==='recording')mr.stop();},vid?7000:15000);
   }else{mr.stop();}
 }
 async function stars(){const r=await fetch('/api/invoice',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid})});const d=await r.json();if(d.link&&tg)tg.openInvoice(d.link);}
@@ -109,3 +114,5 @@ async function verifyTx(){
 }
 </script></body></html>`
 };
+
+
