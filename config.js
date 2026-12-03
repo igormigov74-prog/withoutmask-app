@@ -45,8 +45,8 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
   <button class="gold" onclick="usdt()" id="t_usdt" style="margin:0">💎 Top Up: 1.50 USDT (+3 Credits)</button>
   <div id="wbox" class="wbox" style="display:none">
     <div>Send <b>1.50 USDT (TRC20)</b> to:<br><b style="color:#eab308">TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT</b></div>
-    <button onclick="navigator.clipboard.writeText('TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT');alert('Copied!')" style="padding:6px">📋 Copy Wallet</button>
-    <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
+    <button onclick="navigator.clipboard.writeText('TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT');this.innerText='✅ Copied!';this.style.background='#10b981'" style="padding:6px">📋 Copy Wallet</button>
+ <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
     <button class="green" onclick="verifyTx()" id="t_vtx">✅ Verify Payment (Auto +3)</button>
   </div>
 </div>
