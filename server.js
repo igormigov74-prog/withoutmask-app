@@ -1,118 +1,123 @@
 const express = require('express');
-const TelegramBot = require('node-telegram-bot-api');
-const axios = require('axios');
 const multer = require('multer');
+const fs = require('fs');
+const axios = require('axios');
 const FormData = require('form-data');
-const config = require('./config');
+const { htmlTemplate } = require('./config');
 
 const app = express();
+const upload = multer({ dest: '/tmp/' });
 app.use(express.json());
-const upload = multer();
 
-const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
-const users = {};
+const PROXY_KEY = process.env.PROXYAPI_KEY;
+const WALLET = 'TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT';
+const credits = {};
 const usedTx = new Set();
-const MY_WALLET = 'TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT';
-const USDT_CONTRACT = 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t';
-const getUser = (id) => users[id] || (users[id] = { id, credits: 1, refs: 0 });
+const activeUsers = {};
+let waitingUser = null;
+const rooms = {};
 
-async function analyzeVoice(buffer, filename, mime, lang = 'en') {
-  const fd = new FormData();
-  fd.append('file', buffer, { filename, contentType: mime });
-  fd.append('model', 'elevenlabs/scribe-v2');
-  const stt = await axios.post('https://api.proxyapi.ru' + '/v1/audio/transcriptions', fd, {
-    headers: { ...fd.getHeaders(), Authorization: `Bearer ${process.env.AI_API_KEY}` }
-  });
-  const text = stt.data.text || '(silence)';
-  const ai = await axios.post('https://api.proxyapi.ru' + '/v1/chat/completions', {
-    model: 'gpt-4o-mini',
-    messages: [
-      { role: 'system', content: `You are WithoutMask AI translator and sincerity detector. Reply strictly in language: ${lang}. Translate the phrase and rate sincerity in % based on tone/pauses (briefly, 2-3 lines).` },
-      { role: 'user', content: text }
-    ]
-  }, { headers: { Authorization: `Bearer ${process.env.AI_API_KEY}` } });
-  return `«${text}»\n${ai.data.choices[0].message.content}`;
-}
+app.get('/', (req, res) => res.send(htmlTemplate));
 
-bot.onText(/\/start(?:\s+(\d+))?/, (msg, match) => {
-  if (msg.chat.type !== 'private') return;
-  const uid = msg.from.id;
-  const user = getUser(uid);
-  const ref = match[1] ? Number(match[1]) : null;
-  if (ref && ref !== uid && users[ref] && users[ref].refs < 3 && !user.refBy) {
-    user.refBy = ref; users[ref].refs++; users[ref].credits++;
-    bot.sendMessage(ref, '🎁 Friend joined! +1 free credit added.');
+app.post('/api/match', (req, res) => {
+  const { uid, target } = req.body;
+  const id = String(uid);
+  activeUsers[id] = Date.now();
+  if (!credits[id]) credits[id] = 1;
+
+  if (target) {
+    const t = target.replace(/[^0-9]/g, '');
+    const roomId = [id, t].sort().join('_');
+    if (!rooms[roomId]) rooms[roomId] = [];
+    return res.json({ status: 'connected', roomId, peer: 'WM-' + t.slice(-4) });
   }
-  bot.sendMessage(uid, '🎭 WithoutMask AI is ready! Chat anonymously with real-time AI voice translation & sincerity check.', {
-    reply_markup: { inline_keyboard: [[{ text: '🚀 Open Chat Roulette', web_app: { url: process.env.RENDER_EXTERNAL_URL || 'https://withoutmask-app.onrender.com' } }]] }
-  });
+
+  if (waitingUser && waitingUser.uid !== id && Date.now() - waitingUser.ts < 15000) {
+    const peer = waitingUser.uid;
+    const roomId = [id, peer].sort().join('_');
+    rooms[roomId] = [];
+    waitingUser = { uid: id, roomId, peer, ts: Date.now() };
+    return res.json({ status: 'connected', roomId, peer: 'WM-' + peer.slice(-4) });
+  }
+
+  if (waitingUser && waitingUser.uid === id && waitingUser.roomId) {
+    const r = waitingUser;
+    waitingUser = null;
+    return res.json({ status: 'connected', roomId: r.roomId, peer: 'WM-' + r.peer.slice(-4) });
+  }
+
+  waitingUser = { uid: id, ts: Date.now() };
+  res.json({ status: 'waiting' });
 });
 
-bot.onText(/\/bonus/, (msg) => { getUser(msg.from.id).credits += 10; bot.sendMessage(msg.from.id, '🎁 +10 test credits added!'); });
-bot.on('pre_checkout_query', (q) => bot.answerPreCheckoutQuery(q.id, true));
-bot.on('successful_payment', (msg) => { getUser(msg.from.id).credits++; });
-
-bot.onText(/\/check/, async (msg) => {
-  const rep = msg.reply_to_message;
-  const media = rep?.voice || rep?.video_note || rep?.audio;
-  if (!media) return bot.sendMessage(msg.chat.id, '↩️ Reply with /check to any voice message or video note!', { reply_to_message_id: msg.message_id });
-  const user = getUser(msg.from.id);
-  if (user.credits < 1) return bot.sendMessage(msg.chat.id, '⚠️ Credit required! Open @Withoutmask_ai_bot', { reply_to_message_id: msg.message_id });
-  user.credits--;
-  try {
-    const link = await bot.getFileLink(media.file_id);
-    const fileRes = await axios.get(link, { responseType: 'arraybuffer' });
-    const l = ['en', 'zh', 'es', 'ar'].includes(msg.from.language_code) ? msg.from.language_code : 'en';
-    const resText = await analyzeVoice(Buffer.from(fileRes.data), 'tg.ogg', 'audio/ogg', l);
-    bot.sendMessage(msg.chat.id, `🎭 <b>WithoutMask AI:</b>\n${resText}`, {
-      parse_mode: 'HTML', reply_to_message_id: msg.message_id,
-      reply_markup: { inline_keyboard: [[{ text: '🚀 Check Your Voice / Chat Roulette', url: 'https://t.me/Withoutmask_ai_bot' }]] }
-    });
-  } catch (e) {
-    user.credits++;
-    bot.sendMessage(msg.chat.id, '❌ Audio analysis failed, credit refunded.', { reply_to_message_id: msg.message_id });
+app.post('/api/send', (req, res) => {
+  const { uid, roomId, text } = req.body;
+  if (rooms[roomId] && text) {
+    rooms[roomId].push({ id: Date.now() + Math.random(), from: String(uid), text });
+    if (rooms[roomId].length > 50) rooms[roomId].shift();
   }
+  res.json({ ok: true });
 });
 
-app.get('/', (req, res) => res.send(config.htmlTemplate));
+app.get('/api/poll', (req, res) => {
+  const { uid, roomId, after } = req.query;
+  const id = String(uid);
+  activeUsers[id] = Date.now();
+  const online = Object.values(activeUsers).filter(t => Date.now() - t < 20000).length;
+  const msgs = (rooms[roomId] || []).filter(m => m.id > Number(after || 0));
+  res.json({ online, credits: credits[id] ?? 1, msgs });
+});
 
 app.post('/api/voice', upload.single('audio'), async (req, res) => {
-  const user = getUser(req.body.uid);
-  if (user.credits < 1) return res.json({ error: 'Credit or friend invite required!' });
-  if (!req.file) return res.json({ error: 'No audio received' });
-  user.credits--;
+  const { uid, lang, roomId } = req.body;
+  const id = String(uid);
+  if (!credits[id]) credits[id] = 1;
+  if (credits[id] <= 0) {
+    if (req.file) fs.unlinkSync(req.file.path);
+    return res.json({ error: 'No credits left! Top up 1.50 USDT (+3 Credits) below.' });
+  }
   try {
-    const result = await analyzeVoice(req.file.buffer, 'v.webm', req.file.mimetype, req.body.lang || 'en');
-    res.json({ credits: user.credits, result });
+    const fd = new FormData();
+    fd.append('file', fs.createReadStream(req.file.path), 'v.webm');
+    fd.append('model_id', 'scribe_v2');
+    const stt = await axios.post('https://proxyapi.ru', fd, {
+      headers: { ...fd.getHeaders(), Authorization: `Bearer ${PROXY_KEY}` }
+    });
+    const text = stt.data.text || '...';
+    const gpt = await axios.post('https://proxyapi.ru', {
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: `Translate to ${lang} and rate sincerity 0-100% in 1 short sentence: "${text}"` }]
+    }, { headers: { Authorization: `Bearer ${PROXY_KEY}` } });
+
+    credits[id] -= 1;
+    const result = gpt.data.choices[0].message.content;
+    if (rooms[roomId]) {
+      rooms[roomId].push({ id: Date.now() + Math.random(), from: id, text: '🎙️ AI: ' + result });
+    }
+    res.json({ result, credits: credits[id] });
   } catch (e) {
-    user.credits++;
-    res.json({ credits: user.credits, error: 'Error: ' + (e.response?.data?.error?.message || e.message) });
+    res.json({ error: 'Voice AI busy, try again.' });
+  } finally {
+    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
   }
 });
 
 app.post('/api/verify-usdt', async (req, res) => {
   const { uid, tx } = req.body;
-  if (!tx || tx.length < 20) return res.json({ error: 'Invalid TxID hash' });
-  if (usedTx.has(tx)) return res.json({ error: 'This TxID was already used!' });
+  const id = String(uid);
+  if (usedTx.has(tx)) return res.json({ error: 'TxID already used!' });
   try {
-    const r = await axios.get(`https://apilist.tronscanapi.com/api/transaction-info?hash=${tx}`);
-    const d = r.data;
-    const tr = (d.trc20TransferInfo || []).find(t => t.contract_address === USDT_CONTRACT && t.to_address === MY_WALLET);
-    if (!d.confirmed || d.contractRet !== 'SUCCESS' || !tr || Number(tr.amount_str) < 750000) {
-      return res.json({ error: 'Payment not confirmed or amount < 0.75 USDT' });
+    const r = await axios.get(`https://tronscanapi.com{tx}`);
+    const tr = r.data?.trc20TransferInfo?.[0];
+    if (r.data?.confirmed && tr?.to_address === WALLET && Number(tr?.amount_str) >= 1400000) {
+      usedTx.add(tx);
+      credits[id] = (credits[id] ?? 1) + 3;
+      return res.json({ credits: credits[id] });
     }
-    usedTx.add(tx);
-    const user = getUser(uid);
-    user.credits++;
-    res.json({ credits: user.credits });
-  } catch (e) { res.json({ error: 'Blockchain check failed, try again in 30s' }); }
+    res.json({ error: 'Transaction not confirmed or amount < 1.50 USDT.' });
+  } catch (e) {
+    res.json({ error: 'Blockchain check failed, try in 10s.' });
+  }
 });
 
-app.post('/api/invoice', async (req, res) => {
-  try {
-    const link = await bot.createInvoiceLink('1 AI Voice Check', 'Real-time translation & sincerity analysis', 'c1', '', 'XTR', [{ label: 'Credit', amount: 35 }]);
-    res.json({ link });
-  } catch (e) { res.json({ error: 'Invoice error' }); }
-});
-
-app.listen(process.env.PORT || 3000, () => console.log('Engine online'));
+app.listen(process.env.PORT || 3000);
