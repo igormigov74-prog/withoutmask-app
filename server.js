@@ -23,7 +23,7 @@ app.post('/api/match', (req, res) => {
   const { uid, target } = req.body;
   const id = String(uid);
   activeUsers[id] = Date.now();
-  if (!credits[id]) credits[id] = 1;
+  if (!credits[id]) credits[id] = 5;
 
   if (target) {
     const t = target.replace(/[^0-9]/g, '');
@@ -65,13 +65,13 @@ app.get('/api/poll', (req, res) => {
   activeUsers[id] = Date.now();
   const online = Object.values(activeUsers).filter(t => Date.now() - t < 20000).length;
   const msgs = (rooms[roomId] || []).filter(m => m.id > Number(after || 0));
-  res.json({ online, credits: credits[id] ?? 1, msgs });
+  res.json({ online, credits: credits[id] ?? 5, msgs });
 });
 
 app.post('/api/voice', upload.single('audio'), async (req, res) => {
   const { uid, lang, roomId } = req.body;
   const id = String(uid);
-  if (!credits[id]) credits[id] = 1;
+  if (!credits[id]) credits[id] = 5;
   if (credits[id] <= 0) {
     if (req.file) fs.unlinkSync(req.file.path);
     return res.json({ error: 'No credits left! Top up 1.50 USDT (+3 Credits) below.' });
@@ -109,12 +109,13 @@ app.post('/api/verify-usdt', async (req, res) => {
   try {
     const r = await axios.get(`https://tronscanapi.com{tx}`);
     const tr = r.data?.trc20TransferInfo?.[0];
-    if (r.data?.confirmed && tr?.to_address === WALLET && Number(tr?.amount_str) >= 1400000) {
+    if (r.data?.confirmed && tr?.to_address === WALLET && Number(tr?.amount_str) >= 700000) {
       usedTx.add(tx);
-      credits[id] = (credits[id] ?? 1) + 3;
+      credits[id] = (credits[id] ?? 5) + 1;
       return res.json({ credits: credits[id] });
     }
-    res.json({ error: 'Transaction not confirmed or amount < 1.50 USDT.' });
+    res.json({ error: 'Transaction not confirmed or amount < 0.75 USDT.' });
+
   } catch (e) {
     res.json({ error: 'Blockchain check failed, try in 10s.' });
   }
