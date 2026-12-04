@@ -1,7 +1,7 @@
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WithoutMask AI</title><script src="https://telegram.org"></script>
+<title>WithoutMask AI</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 body{font-family:sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:12px}
 .card{background:#1e293b;padding:14px;border-radius:12px;margin-bottom:10px;border:1px solid #334155}
@@ -14,9 +14,9 @@ input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px
 video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8;margin:6px 0;display:block}
 </style></head><body>
 <div class="card row" style="justify-content:space-between">
-  <div><b>🎭 WithoutMask</b> | <span id="t_bal">Credits</span>: <b id="bal">1</b><br><small style="color:#94a3b8">ID: <b id="myid" style="color:#38bdf8"></b> • <span style="color:#10b981">🟢 Online: <b id="onl">1</b></span></small></div>
+  <div><b>🎭 WithoutMask</b> | <span id="t_bal">Credits</span>: <b id="bal">5</b><br><small style="color:#94a3b8">ID: <b id="myid" style="color:#38bdf8"></b> • <span style="color:#10b981">🟢 Online: <b id="onl">1</b></span></small></div>
   <select id="lang" onchange="setLang(this.value)" style="width:auto;padding:6px;margin:0">
-    <option value="en">🇺🇸 EN</option><option value="zh">🇨🇳 ZH</option><option value="es">🇪🇸 ES</option><option value="ar">🇦🇪 AR</option>
+    <option value="en">🇺🇸 EN</option><option value="zh">🇨🇳 ZH</option><option value="es">🇪🇸 ES</option><option value="ar">🇦🇪 AR</option><option value="ko">🇰🇷 KO</option><option value="ja">🇯🇵 JA</option>
   </select>
 </div>
 <div class="card">
@@ -24,6 +24,7 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
     <select id="gender"><option value="any" id="t_g0">Any</option><option value="m" id="t_g1">Male</option><option value="f" id="t_g2">Female</option></select>
     <input id="callid" placeholder="Friend ID #WM-...">
   </div>
+  <div style="background:#0f172a;border:1px solid #10b981;color:#10b981;padding:8px;border-radius:8px;font-size:12px;margin-top:8px;text-align:center">🔥 <b>Friday Global Meetup:</b> Today at <b>18:00 UTC</b> (1:00 PM EST / 21:00 MSK) — 5 Free AI Checks!</div>
   <button class="green" onclick="find()" id="t_find">🚀 Find / Call Partner</button>
   <div id="status" style="color:#eab308;font-size:13px;margin-top:8px"></div>
   <div id="box" style="margin-top:10px;display:none">
@@ -42,12 +43,12 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
 </div>
 <div class="card"><b id="t_flist">⭐ Saved Contacts (Free):</b><div id="flist"></div></div>
 <div class="card">
-  <button class="gold" onclick="usdt()" id="t_usdt" style="margin:0">💎 Top Up: 1.50 USDT (+3 Credits)</button>
+  <button class="gold" onclick="usdt()" id="t_usdt" style="margin:0">💎 Top Up: 0.75 USDT (+1 Credit)</button>
   <div id="wbox" class="wbox" style="display:none">
-    <div>Send <b>1.50 USDT (TRC20)</b> to:<br><b style="color:#eab308">TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT</b></div>
+    <div>Send <b>0.75 USDT (TRC20)</b> to:<br><b style="color:#eab308">TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT</b></div>
     <button onclick="navigator.clipboard.writeText('TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT');this.innerText='✅ Copied!';this.style.background='#10b981'" style="padding:6px">📋 Copy Wallet</button>
- <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
-    <button class="green" onclick="verifyTx()" id="t_vtx">✅ Verify Payment (Auto +3)</button>
+    <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
+    <button class="green" onclick="verifyTx()" id="t_vtx">✅ Verify Payment (Auto +1)</button>
   </div>
 </div>
 <script>
@@ -56,15 +57,16 @@ const uid=String(tg?.initDataUnsafe?.user?.id||localStorage.getItem('wm_u')||(lo
 document.getElementById('myid').innerText='#WM-'+uid.slice(-4);
 let curPeer='', roomId='', lastMsg=0, mr=null, chunks=[], searchTimer=null;
 const D={
-  en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',usdt:'💎 Top Up: 1.50 USDT (+3 Credits)',vtx:'✅ Verify Payment (Auto +3)'},
-  zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',usdt:'💎 充值: 1.50 USDT (+3 积分)',vtx:'✅ 验证支付 (自动 +3)'},
-  es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',usdt:'💎 Recargar: 1.50 USDT (+3 Créditos)',vtx:'✅ Verificar Pago (Auto +3)'},
-  ar:{bal:'الرصيد',g0:'الكل',g1:'ذكر',g2:'أنثى',find:'🚀 بحث / اتصال',fav:'⭐ حفظ جهة الاتصال',flist:'⭐ جهات الاتصال المحفوظة (مجاني):',usdt:'💎 شحن: 1.50 USDT (+3 رصيد)',vtx:'✅ التحقق من الدفع (تلقائي +3)'}
+  en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',usdt:'💎 Top Up: 0.75 USDT (+1 Credit)',vtx:'✅ Verify Payment (Auto +1)'},
+  zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',usdt:'💎 充值: 0.75 USDT (+1 积分)',vtx:'✅ 验证支付 (自动 +1)'},
+  es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',usdt:'💎 Recargar: 0.75 USDT (+1 Crédito)',vtx:'✅ Verificar Pago (Auto +1)'},
+  ar:{bal:'الرصيد',g0:'الكل',g1:'ذكر',g2:'أنثى',find:'🚀 بحث / اتصال',fav:'⭐ حفظ جهة الاتصال',flist:'⭐ جهات الاتصال المحفوظة (مجاني):',usdt:'💎 شحن: 0.75 USDT (+1 رصيد)',vtx:'✅ التحقق من الدفع (تلقائي +1)'},
+  ko:{bal:'크레딧',g0:'전체',g1:'남성',g2:'여성',find:'🚀 파트너 찾기 / 호출',fav:'⭐ 연락처 저장',flist:'⭐ 저장된 연락처 (무료):',usdt:'💎 충전: 0.75 USDT (+1 크레딧)',vtx:'✅ 결제 확인 (자동 +1)'},
+  ja:{bal:'クレジット',g0:'指定なし',g1:'男性',g2:'女性',find:'🚀 パートナー検索 / 通話',fav:'⭐ 連絡先を保存',flist:'⭐ 保存済み連絡先 (無料):',usdt:'💎 チャージ: 0.75 USDT (+1 クレジット)',vtx:'✅ 支払い確認 (自動 +1)'}
 };
 function setLang(l){const t=D[l]||D.en;for(let k in t){const e=document.getElementById('t_'+k);if(e)e.innerText=t[k];}}
 const ul=(tg?.initDataUnsafe?.user?.language_code||navigator.language||'en').slice(0,2);
 const initL=D[ul]?ul:'en'; document.getElementById('lang').value=initL; setLang(initL);
-
 async function find(c){
   if(searchTimer)clearInterval(searchTimer);
   const target=c||document.getElementById('callid').value.trim();
@@ -83,13 +85,11 @@ async function find(c){
   await check();
   if(!roomId)searchTimer=setInterval(check,2500);
 }
-
 async function send(){
   const v=document.getElementById('in').value.trim(); if(!v||!roomId)return;
   document.getElementById('in').value='';
   await fetch('/api/send',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,roomId,text:v})});
 }
-
 setInterval(async()=>{
   const r=await fetch('/api/poll?uid='+uid+'&roomId='+roomId+'&after='+lastMsg);
   const d=await r.json();
@@ -104,7 +104,6 @@ setInterval(async()=>{
     m.appendChild(div); m.scrollTop=m.scrollHeight;
   });
 },2500);
-
 function blk(){roomId='';document.getElementById('box').style.display='none';document.getElementById('status').innerText='Chat ended.';}
 function saveFav(){if(!curPeer)return;let f=JSON.parse(localStorage.getItem('wm_f')||'[]');if(!f.includes(curPeer)){f.push(curPeer);localStorage.setItem('wm_f',JSON.stringify(f));}renderFav();}
 function renderFav(){
@@ -112,7 +111,6 @@ function renderFav(){
   f.forEach(x=>{const r=document.createElement('div');r.className='fav';r.innerHTML='<span>👤 #'+x+'</span>';const b=document.createElement('button');b.innerText='💬';b.style.cssText='width:auto;margin:0;padding:4px 10px';b.onclick=()=>find(x);r.appendChild(b);el.appendChild(r);});
 }
 renderFav();
-
 async function rec(vid){
   const b=document.getElementById(vid?'cam':'mic');
   if(!mr||mr.state==='inactive'){
@@ -130,13 +128,12 @@ async function rec(vid){
     mr.start(); b.innerText='⏹️'; setTimeout(()=>{if(mr.state==='recording')mr.stop();},vid?7000:15000);
   }else{mr.stop();}
 }
-
 function usdt(){const w=document.getElementById('wbox');w.style.display=w.style.display==='none'?'block':'none';}
 async function verifyTx(){
   const tx=document.getElementById('txid').value.trim(); if(!tx)return; const b=document.getElementById('t_vtx'); b.innerText='⏳ Checking...';
   const r=await fetch('/api/verify-usdt',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,tx})});
-  const d=await r.json(); b.innerText='✅ Verify Payment (Auto +3)';
-  if(d.credits!==undefined){document.getElementById('bal').innerText=d.credits;document.getElementById('txid').value='';alert('✅ +3 Credits added!');}else{alert(d.error);}
+  const d=await r.json(); b.innerText='✅ Verify Payment (Auto +1)';
+  if(d.credits!==undefined){document.getElementById('bal').innerText=d.credits;document.getElementById('txid').value='';b.innerText='✅ +1 Credit Added!';}else{alert(d.error);}
 }
 </script></body></html>`
 };
