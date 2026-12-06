@@ -24,7 +24,7 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
     <select id="gender"><option value="any" id="t_g0">Any</option><option value="m" id="t_g1">Male</option><option value="f" id="t_g2">Female</option></select>
     <input id="callid" placeholder="Friend ID #WM-...">
   </div>
-  <div style="background:#0f172a;border:1px solid #10b981;color:#10b981;padding:8px;border-radius:8px;font-size:12px;margin-top:8px;text-align:center">🔥 <b>Friday Global Meetup:</b> Today at <b>18:00 UTC</b> (1:00 PM EST / 21:00 MSK) — 5 Free AI Checks!</div>
+  <div style="background:#0f172a;border:1px solid #10b981;color:#10b981;padding:8px;border-radius:8px;font-size:12px;margin-top:8px;text-align:center">🔥 <b>Daily Global Meetup:</b> Today at <b>18:00 UTC</b> (1:00 PM EST / 21:00 MSK) — 5 Free AI Checks!</div>
   <button class="green" onclick="find()" id="t_find">🚀 Find / Call Partner</button>
   <div id="status" style="color:#eab308;font-size:13px;margin-top:8px"></div>
   <div id="box" style="margin-top:10px;display:none">
