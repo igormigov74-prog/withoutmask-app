@@ -16,8 +16,18 @@ const usedTx = new Set();
 const activeUsers = {};
 let waitingUser = null;
 const rooms = {};
+let board = [];
 
 app.get('/', (req, res) => res.send(htmlTemplate));
+
+app.post('/api/board', (req, res) => {
+  const { uid, lang, note } = req.body;
+  const id = String(uid);
+  board = board.filter(x => x.uid !== id);
+  board.unshift({ uid: id, code: 'WM-' + id.slice(-4), lang: lang || 'EN', note: String(note || 'Ready to chat!').slice(0, 60), ts: Date.now() });
+  if (board.length > 20) board.pop();
+  res.json({ board });
+});
 
 app.post('/api/match', (req, res) => {
   const { uid, target } = req.body;
@@ -65,7 +75,7 @@ app.get('/api/poll', (req, res) => {
   activeUsers[id] = Date.now();
   const online = Object.values(activeUsers).filter(t => Date.now() - t < 20000).length;
   const msgs = (rooms[roomId] || []).filter(m => m.id > Number(after || 0));
-  res.json({ online, credits: credits[id] ?? 5, msgs });
+  res.json({ online, credits: credits[id] ?? 5, msgs, board });
 });
 
 app.post('/api/voice', upload.single('audio'), async (req, res) => {
@@ -74,7 +84,7 @@ app.post('/api/voice', upload.single('audio'), async (req, res) => {
   if (!credits[id]) credits[id] = 5;
   if (credits[id] <= 0) {
     if (req.file) fs.unlinkSync(req.file.path);
-    return res.json({ error: 'No credits left! Top up 1.50 USDT (+3 Credits) below.' });
+    return res.json({ error: 'No credits left! Top up 0.75 USDT (+1 Credit) below.' });
   }
   try {
     const fd = new FormData();
@@ -115,7 +125,6 @@ app.post('/api/verify-usdt', async (req, res) => {
       return res.json({ credits: credits[id] });
     }
     res.json({ error: 'Transaction not confirmed or amount < 0.75 USDT.' });
-
   } catch (e) {
     res.json({ error: 'Blockchain check failed, try in 10s.' });
   }
