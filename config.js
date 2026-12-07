@@ -50,8 +50,8 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
 </div>
 <div class="card"><b id="t_flist">⭐ Saved Contacts (Free):</b><div id="flist"></div></div>
 <div class="card">
-  <button class="gold" onclick="usdt()" id="t_usdt" style="margin:0">💎 Top Up: 0.75 USDT (+1 Credit)</button>
-  <div id="wbox" class="wbox" style="display:none">
+  <button class="gold" onclick="usdt()" id="t_usdt" style="margin:0">💎 +1 AI Sincerity & Voice Check (0.75 USDT)</button>
+<div id="wbox" class="wbox" style="display:none">
     <div>Send <b>0.75 USDT (TRC20)</b> to:<br><b style="color:#eab308">TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT</b></div>
     <button onclick="navigator.clipboard.writeText('TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT');this.innerText='✅ Copied!';this.style.background='#10b981'" style="padding:6px">📋 Copy Wallet</button>
     <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
