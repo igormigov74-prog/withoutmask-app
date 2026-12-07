@@ -1,6 +1,7 @@
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="google-site-verification" content="FFXtlm00m9ggbAgL3WI5095TRmBy3iVXtEBPKZwrW2U" />
 <title>WithoutMask AI — Чат-рулетка для общения и знакомств с онлайн-переводом | AI Voice & Video Chat</title>
 <meta name="description" content="Бесплатная анонимная чат-рулетка для общения и знакомств с онлайн-переводом речи и видеокружочков на 6 языков и проверкой искренности ИИ. Без регистрации. Free anonymous chat roulette with live AI translation.">
 <meta name="keywords" content="общение, онлайн-перевод, знакомство, чат для знакомства, чат для общения, чат рулетка без регистрации, голосовой чат с переводом, анонимный чат, anonymous chat roulette, online voice translator, chat to meet people, language exchange chat">
