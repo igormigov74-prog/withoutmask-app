@@ -1,7 +1,7 @@
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WithoutMask AI</title><script src="https://telegram.org/js/telegram-web-app.js"></script>
+<title>WithoutMask AI</title><script src="https://telegram.org"></script>
 <style>
 body{font-family:sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:12px}
 .card{background:#1e293b;padding:14px;border-radius:12px;margin-bottom:10px;border:1px solid #334155}
@@ -10,7 +10,7 @@ button.red{background:#ef4444} button.green{background:#10b981} button.gold{back
 input,select{width:100%;padding:10px;margin-top:6px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;box-sizing:border-box}
 .row{display:flex;gap:6px;align-items:center}
 .wbox{background:#0f172a;padding:10px;border-radius:8px;border:1px dashed #eab308;margin-top:8px;word-break:break-all;font-size:12px}
-.fav{display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:8px;border-radius:6px;margin-top:6px}
+.fav{display:flex;justify-content:space-between;align-items:center;background:#0f172a;padding:8px;border-radius:6px;margin-top:6px;font-size:13px}
 video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2px solid #38bdf8;margin:6px 0;display:block}
 </style></head><body>
 <div class="card row" style="justify-content:space-between">
@@ -24,7 +24,6 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
     <select id="gender"><option value="any" id="t_g0">Any</option><option value="m" id="t_g1">Male</option><option value="f" id="t_g2">Female</option></select>
     <input id="callid" placeholder="Friend ID #WM-...">
   </div>
-  <div style="background:#0f172a;border:1px solid #10b981;color:#10b981;padding:8px;border-radius:8px;font-size:12px;margin-top:8px;text-align:center">🔥 <b>Daily Global Meetup:</b> Today at <b>18:00 UTC</b> (1:00 PM EST / 21:00 MSK) — 5 Free AI Checks!</div>
   <button class="green" onclick="find()" id="t_find">🚀 Find / Call Partner</button>
   <div id="status" style="color:#eab308;font-size:13px;margin-top:8px"></div>
   <div id="box" style="margin-top:10px;display:none">
@@ -40,6 +39,14 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
       <button id="cam" onclick="rec(true)" style="width:auto;padding:10px 12px;background:#ec4899">📹</button>
     </div>
   </div>
+</div>
+<div class="card">
+  <b>📋 Live Lobby Board (No Signup):</b>
+  <div class="row">
+    <input id="note" placeholder="Topic / @tg (e.g. Practice EN, @alex)">
+    <button onclick="postBoard()" style="width:auto;padding:10px 12px;background:#6366f1">📢 Post</button>
+  </div>
+  <div id="blist"></div>
 </div>
 <div class="card"><b id="t_flist">⭐ Saved Contacts (Free):</b><div id="flist"></div></div>
 <div class="card">
@@ -67,6 +74,21 @@ const D={
 function setLang(l){const t=D[l]||D.en;for(let k in t){const e=document.getElementById('t_'+k);if(e)e.innerText=t[k];}}
 const ul=(tg?.initDataUnsafe?.user?.language_code||navigator.language||'en').slice(0,2);
 const initL=D[ul]?ul:'en'; document.getElementById('lang').value=initL; setLang(initL);
+async function postBoard(){
+  const note=document.getElementById('note').value.trim()||'Ready to chat!';
+  const lang=document.getElementById('lang').value.toUpperCase();
+  const r=await fetch('/api/board',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uid,lang,note})});
+  const d=await r.json(); renderBoard(d.board||[]);
+}
+function renderBoard(arr){
+  const el=document.getElementById('blist'); el.innerHTML='';
+  arr.forEach(x=>{
+    const r=document.createElement('div'); r.className='fav';
+    r.innerHTML='<span><b>#'+x.code+'</b> ['+x.lang+'] '+x.note+'</span>';
+    const b=document.createElement('button'); b.innerText='💬'; b.style.cssText='width:auto;margin:0;padding:4px 10px';
+    b.onclick=()=>find(x.uid); r.appendChild(b); el.appendChild(r);
+  });
+}
 async function find(c){
   if(searchTimer)clearInterval(searchTimer);
   const target=c||document.getElementById('callid').value.trim();
@@ -95,6 +117,7 @@ setInterval(async()=>{
   const d=await r.json();
   document.getElementById('onl').innerText=d.online||1;
   document.getElementById('bal').innerText=d.credits;
+  renderBoard(d.board||[]);
   const m=document.getElementById('msgs');
   (d.msgs||[]).forEach(x=>{
     lastMsg=x.id;
