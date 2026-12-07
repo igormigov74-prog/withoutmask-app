@@ -64,13 +64,14 @@ const uid=String(tg?.initDataUnsafe?.user?.id||localStorage.getItem('wm_u')||(lo
 document.getElementById('myid').innerText='#WM-'+uid.slice(-4);
 let curPeer='', roomId='', lastMsg=0, mr=null, chunks=[], searchTimer=null;
 const D={
-  en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',usdt:'💎 Top Up: 0.75 USDT (+1 Credit)',vtx:'✅ Verify Payment (Auto +1)'},
-  zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',usdt:'💎 充值: 0.75 USDT (+1 积分)',vtx:'✅ 验证支付 (自动 +1)'},
-  es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',usdt:'💎 Recargar: 0.75 USDT (+1 Crédito)',vtx:'✅ Verificar Pago (Auto +1)'},
-  ar:{bal:'الرصيد',g0:'الكل',g1:'ذكر',g2:'أنثى',find:'🚀 بحث / اتصال',fav:'⭐ حفظ جهة الاتصال',flist:'⭐ جهات الاتصال المحفوظة (مجاني):',usdt:'💎 شحن: 0.75 USDT (+1 رصيد)',vtx:'✅ التحقق من الدفع (تلقائي +1)'},
-  ko:{bal:'크레딧',g0:'전체',g1:'남성',g2:'여성',find:'🚀 파트너 찾기 / 호출',fav:'⭐ 연락처 저장',flist:'⭐ 저장된 연락처 (무료):',usdt:'💎 충전: 0.75 USDT (+1 크레딧)',vtx:'✅ 결제 확인 (자동 +1)'},
-  ja:{bal:'クレジット',g0:'指定なし',g1:'男性',g2:'女性',find:'🚀 パートナー検索 / 通話',fav:'⭐ 連絡先を保存',flist:'⭐ 保存済み連絡先 (無料):',usdt:'💎 チャージ: 0.75 USDT (+1 クレジット)',vtx:'✅ 支払い確認 (自動 +1)'}
+  en:{bal:'Credits',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find / Call Partner',fav:'⭐ Save Contact',flist:'⭐ Saved Contacts (Free):',usdt:'💎 +1 AI Sincerity & Voice Check (0.75 USDT)',vtx:'✅ Verify Payment (Auto +1)'},
+  zh:{bal:'余额',g0:'不限',g1:'男',g2:'女',find:'🚀 匹配 / 呼叫好友',fav:'⭐ 保存联系人',flist:'⭐ 已保存联系人 (免费):',usdt:'💎 +1 次AI真诚度与语音翻译 (0.75 USDT)',vtx:'✅ 验证支付 (自动 +1)'},
+  es:{bal:'Créditos',g0:'Todos',g1:'Hombre',g2:'Mujer',find:'🚀 Buscar / Llamar',fav:'⭐ Guardar Contacto',flist:'⭐ Contactos Guardados (Gratis):',usdt:'💎 +1 Análisis IA de Sinceridad y Voz (0.75 USDT)',vtx:'✅ Verificar Pago (Auto +1)'},
+  ar:{bal:'الرصيد',g0:'الكل',g1:'ذكر',g2:'أنثى',find:'🚀 بحث / اتصال',fav:'⭐ حفظ جهة الاتصال',flist:'⭐ جهات الاتصال المحفوظة (مجاني):',usdt:'💎 +1 فحص الصدق والترجمة بالذكاء الاصطناعي (0.75 USDT)',vtx:'✅ التحقق من الدفع (تلقائي +1)'},
+  ko:{bal:'크레딧',g0:'전체',g1:'남성',g2:'여성',find:'🚀 파트너 찾기 / 호출',fav:'⭐ 연락처 저장',flist:'⭐ 저장된 연락처 (무료):',usdt:'💎 +1 AI 진실성 및 음성 번역 (0.75 USDT)',vtx:'✅ 결제 확인 (자동 +1)'},
+  ja:{bal:'クレジット',g0:'指定なし',g1:'男性',g2:'女性',find:'🚀 パートナー検索 / 通話',fav:'⭐ 連絡先を保存',flist:'⭐ 保存済み連絡先 (無料):',usdt:'💎 +1 AI誠実度・音声翻訳チェック (0.75 USDT)',vtx:'✅ 支払い確認 (自動 +1)'}
 };
+
 function setLang(l){const t=D[l]||D.en;for(let k in t){const e=document.getElementById('t_'+k);if(e)e.innerText=t[k];}}
 const ul=(tg?.initDataUnsafe?.user?.language_code||navigator.language||'en').slice(0,2);
 const initL=D[ul]?ul:'en'; document.getElementById('lang').value=initL; setLang(initL);
