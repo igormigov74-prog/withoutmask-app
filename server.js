@@ -19,7 +19,8 @@ const rooms = {};
 let board = [];
 
 app.get('/', (req, res) => res.send(htmlTemplate));
-
+app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nAllow: /\nSitemap: https://onrender.com'));
+app.get('/sitemap.xml', (req, res) => res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://sitemaps.org"><url><loc>https://onrender.com</loc><priority>1.0</priority></url></urlset>'));
 app.post('/api/board', (req, res) => {
   const { uid, lang, note } = req.body;
   const id = String(uid);
