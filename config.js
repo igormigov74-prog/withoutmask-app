@@ -1,7 +1,13 @@
 module.exports = {
   htmlTemplate: `<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>WithoutMask AI</title><script src="https://telegram.org"></script>
+<title>WithoutMask AI — Чат-рулетка для общения и знакомств с онлайн-переводом | AI Voice & Video Chat</title>
+<meta name="description" content="Бесплатная анонимная чат-рулетка для общения и знакомств с онлайн-переводом речи и видеокружочков на 6 языков и проверкой искренности ИИ. Без регистрации. Free anonymous chat roulette with live AI translation.">
+<meta name="keywords" content="общение, онлайн-перевод, знакомство, чат для знакомства, чат для общения, чат рулетка без регистрации, голосовой чат с переводом, анонимный чат, anonymous chat roulette, online voice translator, chat to meet people, language exchange chat">
+<meta name="robots" content="index, follow">
+<meta property="og:title" content="WithoutMask AI — Чат для общения и знакомств с онлайн-переводом">
+<meta property="og:description" content="Анонимное общение, знакомства и мгновенный онлайн-перевод голоса и видео на 6 языков без регистрации.">
+<meta property="og:url" content="https://withoutmask-app.onrender.com">
 <style>
 body{font-family:sans-serif;background:#0f172a;color:#f8fafc;margin:0;padding:12px}
 .card{background:#1e293b;padding:14px;border-radius:12px;margin-bottom:10px;border:1px solid #334155}
@@ -57,6 +63,10 @@ video.vnote{width:130px;height:130px;border-radius:50%;object-fit:cover;border:2
     <input id="txid" placeholder="Paste TxID (Transaction Hash)...">
     <button class="green" onclick="verifyTx()" id="t_vtx">✅ Verify Payment (Auto +1)</button>
   </div>
+</div>
+<div style="color:#64748b;font-size:11px;text-align:center;margin-top:8px;line-height:1.4">
+  <b>WithoutMask AI</b> — бесплатный анонимный <b>чат для общения</b> и <b>знакомства</b> без регистрации. Мгновенный <b>онлайн-перевод</b> голосовых сообщений и видео на 6 языков (EN, ZH, ES, AR, KO, JA) с проверкой искренности.<br>
+  Free anonymous voice &amp; video chat roulette for meeting new people, live online translation, and language exchange.
 </div>
 <script>
 const tg=window.Telegram?.WebApp; if(tg)tg.expand();
