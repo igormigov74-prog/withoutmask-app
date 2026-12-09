@@ -116,9 +116,10 @@ width,initial-scale=1">
     <button onclick="verifyTx()" style="margin-top:6px">✅ Verify Payment (+1 Check)</button>
   </div>
 </div>
-<script src="/socket.io/socket.io.js"></script><script>
-const s=io(),id='#WM-'+Math.floor(1000+Math.random()*9000);document.getElementById('myId').value=id;
+<script>
+const id='#WM-'+Math.floor(1000+Math.random()*9000);document.getElementById('myId').value=id;
 let cr=Number(localStorage.getItem('wm_cr')??5),peer=null,isAiBot=false,lastMsg='',favs=JSON.parse(localStorage.getItem('wm_fav')||'[]');
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json()).catch(()=>({}));
 const D={
   en:{bal:'Checks',sub:'Speak any of 6 languages. Hear the truth. No signup.',g0:'Any',g1:'Male',g2:'Female',find:'🚀 Find Random Partner',ice:'🎲 Ask Truth-or-Bluff Question',chk:'🕵️ Check Sincerity & Translate (1 Check)'},
   zh:{bal:'免费次数',sub:'支持6种语言实时AI翻译与真诚度检测，无需注册',g0:'不限',g1:'男',g2:'女',find:'🚀 随机匹配聊天伙伴',ice:'🎲 发送真心话测试问题',chk:'🕵️ AI真诚度与翻译检测 (消耗1次)'},
@@ -139,36 +140,27 @@ function updCr(v){cr=v;localStorage.setItem('wm_cr',cr);document.getElementById(
 updCr(cr);
 function setLang(l){const t=D[l]||D.en;document.getElementById('t-bal').innerText=t.bal;document.getElementById('t-sub').innerText=t.sub;document.getElementById('t-g0').innerText=t.g0;document.getElementById('t-g1').innerText=t.g1;document.getElementById('t-g2').innerText=t.g2;document.getElementById('btn-find').innerText=t.find;document.getElementById('btn-ice').innerText=t.ice;document.getElementById('btn-chk').innerText=t.chk;}
 setLang('en');
-function renderFavs(){const b=document.getElementById('favBox'),l=document.getElementById('favList');if(!favs.length){b.classList.add('hide');return;}b.classList.remove('hide');l.innerHTML=favs.map(f=>`<div class="lobby-item"><span>${f}</span><button onclick="callDirect('${f}')" style="width:auto;padding:5px 10px;margin:0">💬 Call</button></div>`).join('');}
+function renderFavs(){const b=document.getElementById('favBox'),l=document.getElementById('favList');if(!favs.length){b.classList.add('hide');return;}b.classList.remove('hide');l.innerHTML=favs.map(f=>'<div class="lobby-item"><span>'+f+'</span><button onclick="callDirect(\''+f+'\')" style="width:auto;padding:5px 10px;margin:0;font-size:12px">💬 Call</button></div>').join('');}
 renderFavs();
 function addFav(){if(peer&&!isAiBot&&!favs.includes(peer)){favs.push(peer);localStorage.setItem('wm_fav',JSON.stringify(favs));renderFavs();alert('Saved!');}}
 function openChat(pId,label,ai=false){peer=pId;isAiBot=ai;document.getElementById('pName').innerText=label;document.getElementById('msgs').innerHTML='';document.getElementById('home-ui').classList.add('hide');document.getElementById('chat-ui').classList.remove('hide');if(ai)addBbl('them','Hello! I am WithoutMask AI 24/7 Practice Partner. Send me any text or voice note to test live translation & sincerity check!','AI Practice Partner');}
 function endChat(){peer=null;isAiBot=false;document.getElementById('chat-ui').classList.add('hide');document.getElementById('home-ui').classList.remove('hide');}
-function addBbl(who,txt,orig=''){const m=document.getElementById('msgs'),d=document.createElement('div');d.className='bbl '+(who==='me'?'bbl-me':who==='ai'?'bbl-ai':'bbl-them');d.innerHTML=txt+(orig?`<span class="orig">${orig}</span>`:'');m.appendChild(d);m.scrollTop=m.scrollHeight;}
-s.emit('reg',{id,lang:'en',gen:'any'});
-s.on('online',c=>document.getElementById('on').innerText='Online: '+(c+1));
-s.on('lobby',list=>{
-  const l=document.getElementById('lobbyList');
-  let html=`<div class="lobby-item lobby-ai"><div><b style="color:#38bdf8">🤖 AI Practice Partner (24/7)</b><div style="font-size:11px;color:#94a3b8">Instant Voice &amp; Truth Test • Always Online</div></div><button onclick="openChat('AI-BOT','🤖 AI Practice Partner',true)" style="width:auto;padding:7px 12px;margin:0">💬 Chat</button></div>`;
-  html+=list.filter(x=>x.id!==id).map(x=>`<div class="lobby-item"><div><b>${x.id}</b> [${x.lang.toUpperCase()}]<div style="font-size:12px;color:#cbd5e1">${x.topic}</div></div><button onclick="callDirect('${x.id}')" style="width:auto;padding:7px 12px;margin:0">💬</button></div>`).join('');
-  l.innerHTML=html;
-});
-function postLobby(){const t=document.getElementById('lTopic').value.trim();if(!t)return;s.emit('post_lobby',{id,lang:document.getElementById('lang').value,topic:t});document.getElementById('lTopic').value='';}
-function findPartner(){const t=document.getElementById('target').value.trim();if(t)return callDirect(t);s.emit('find',{id,lang:document.getElementById('lang').value,gen:document.getElementById('gen').value});alert('Searching for live partner... Or tap Chat next to AI Practice Partner on the board!');}
-function callDirect(t){s.emit('call_direct',{from:id,to:t});openChat(t,t,false);}
-s.on('matched',d=>openChat(d.peer,d.peer,false));
-function sendTxt(){const inp=document.getElementById('mIn'),v=inp.value.trim();if(!v)return;inp.value='';lastMsg=v;addBbl('me',v);if(isAiBot){s.emit('ai_bot',{txt:v,lang:document.getElementById('lang').value});}else{s.emit('msg',{to:peer,txt:v,lang:document.getElementById('lang').value});}}
+function addBbl(who,txt,orig=''){const m=document.getElementById('msgs'),d=document.createElement('div');d.className='bbl '+(who==='me'?'bbl-me':who==='ai'?'bbl-ai':'bbl-them');d.innerHTML=txt+(orig?'<span class="orig">'+orig+'</span>':'');m.appendChild(d);m.scrollTop=m.scrollHeight;}
+function renderLobby(list){const l=document.getElementById('lobbyList');let html='<div class="lobby-item lobby-ai"><div><b style="color:#38bdf8;font-size:13px">🤖 AI Practice Partner (24/7)</b><div style="font-size:11px;color:#94a3b8">Instant Voice &amp; Truth Test • Always Online</div></div><button onclick="openChat(\'AI_BOT\',\'🤖 AI Partner 24/7\',true)" style="width:auto;padding:6px 12px;margin:0;font-size:12px">💬 Chat</button></div>';html+=(list||[]).filter(x=>x.id!==id).map(x=>'<div class="lobby-item"><div><b style="color:#e2e8f0;font-size:13px">'+x.id+'</b> <span style="font-size:11px;color:#34d399">['+x.lang.toUpperCase()+']</span><div style="font-size:11px;color:#94a3b8">'+x.topic+'</div></div><button onclick="callDirect(\''+x.id+'\')" style="width:auto;padding:6px 12px;margin:0;font-size:12px">💬</button></div>').join('');l.innerHTML=html;}
+renderLobby([]);
+async function poll(){const d=await post('/api/poll',{id,lang:document.getElementById('lang').value,gen:document.getElementById('gen').value});if(d.online)document.getElementById('on').innerText='Online: '+d.online;if(d.lobby)renderLobby(d.lobby);(d.msgs||[]).forEach(m=>{if(m.type==='matched')openChat(m.peer,m.peer,false);else if(m.type==='msg'){lastMsg=m.orig||m.txt;addBbl('them',m.txt,m.orig&&m.orig!==m.txt?m.orig:'');}else if(m.type==='media')addBbl('them',m.mediaType==='audio'?'🎤 Received Voice Note':'📹 Received 7s Video Circle');});}
+setInterval(poll,2000);poll();
+function postLobby(){const t=document.getElementById('lTopic').value.trim();if(!t)return;post('/api/lobby',{id,lang:document.getElementById('lang').value,topic:t});document.getElementById('lTopic').value='';poll();}
+async function findPartner(){const t=document.getElementById('target').value.trim();if(t)return callDirect(t);const d=await post('/api/find',{id});if(d.peer)openChat(d.peer,d.peer,false);else alert('Searching for live partner... Or tap Chat next to AI Practice Partner on the board!');}
+function callDirect(t){post('/api/call',{from:id,to:t});openChat(t,t,false);}
+async function sendTxt(){const inp=document.getElementById('mIn'),v=inp.value.trim();if(!v)return;inp.value='';lastMsg=v;addBbl('me',v);const l=document.getElementById('lang').value;if(isAiBot){const d=await post('/api/ai',{txt:v,lang:l});addBbl('them',d.txt,'🤖 AI Partner');}else post('/api/msg',{to:peer,txt:v});}
 function sendIce(){const l=document.getElementById('lang').value,arr=ICE[l]||ICE.en,q=arr[Math.floor(Math.random()*arr.length)];document.getElementById('mIn').value=q;sendTxt();}
-s.on('msg',d=>{lastMsg=d.orig||d.txt;addBbl('them',d.txt,d.orig&&d.orig!==d.txt?d.orig:'');});
-function runSincerity(){if(cr<=0){document.getElementById('payModal').style.display='flex';return;}updCr(cr-1);s.emit('check_sincerity',{txt:lastMsg||'Voice sample',lang:document.getElementById('lang').value});}
-s.on('sincerity_res',r=>addBbl('ai',r));
+async function runSincerity(){if(cr<=0){document.getElementById('payModal').style.display='flex';return;}updCr(cr-1);const d=await post('/api/sincerity',{txt:lastMsg||'Voice sample',lang:document.getElementById('lang').value});addBbl('ai',d.res);}
 function closePay(){document.getElementById('payModal').style.display='none';}
 function copyW(){navigator.clipboard.writeText(document.getElementById('wAddr').value);alert('Wallet copied!');}
-function verifyTx(){const tx=document.getElementById('txId').value.trim();if(!tx)return;s.emit('verify_tx',{tx});}
-s.on('tx_ok',()=>{updCr(cr+1);closePay();alert('✅ Payment verified! +1 AI Check added.');});
-s.on('tx_err',e=>alert('❌ '+e));
-async function recVoice(){try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const r=new FileReader();r.onloadend=()=>{addBbl('me','🎤 Voice Note (5s)');if(isAiBot)s.emit('ai_bot',{txt:'[Voice message]',lang:document.getElementById('lang').value});else s.emit('media',{to:peer,type:'audio',data:r.result,lang:document.getElementById('lang').value});};r.readAsDataURL(new Blob(ch,{type:'audio/webm'}));};mr.start();setTimeout(()=>mr.stop(),4500);}catch(e){alert('Allow microphone access');}}
-async function recVid(){try{const st=await navigator.mediaDevices.getUserMedia({video:true,audio:true}),mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=()=>{st.getTracks().forEach(t=>t.stop());const r=new FileReader();r.onloadend=()=>{addBbl('me','📹 Video Circle (7s)');if(isAiBot)s.emit('ai_bot',{txt:'[7s Video circle]',lang:document.getElementById('lang').value});else s.emit('media',{to:peer,type:'video',data:r.result,lang:document.getElementById('lang').value});};r.readAsDataURL(new Blob(ch,{type:'video/webm'}));};mr.start();setTimeout(()=>mr.stop(),5000);}catch(e){alert('Allow camera & mic access');}}
-s.on('media',d=>addBbl('them',d.type==='audio'?'🎤 Received Voice Note':'📹 Received 7s Video Circle'));
+async function verifyTx(){const tx=document.getElementById('txId').value.trim();if(!tx)return;const d=await post('/api/verify',{tx});if(d.ok){updCr(cr+1);closePay();alert('✅ Payment verified! +1 AI Check added.');}else alert('❌ '+(d.err||'Error'));}
+async function recVoice(){try{const st=await navigator.mediaDevices.getUserMedia({audio:true}),mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());addBbl('me','🎤 Voice Note (5s)');if(isAiBot){const d=await post('/api/ai',{txt:'[Voice message]',lang:document.getElementById('lang').value});addBbl('them',d.txt,'🤖 AI Partner');}else post('/api/msg',{to:peer,mediaType:'audio'});};mr.start();setTimeout(()=>mr.stop(),4500);}catch(e){alert('Allow microphone access');}}
+async function recVid(){try{const st=await navigator.mediaDevices.getUserMedia({video:true,audio:true}),mr=new MediaRecorder(st),ch=[];mr.ondataavailable=e=>ch.push(e.data);mr.onstop=async()=>{st.getTracks().forEach(t=>t.stop());addBbl('me','📹 Video Circle (7s)');if(isAiBot){const d=await post('/api/ai',{txt:'[7s Video circle]',lang:document.getElementById('lang').value});addBbl('them',d.txt,'🤖 AI Partner');}else post('/api/msg',{to:peer,mediaType:'video'});};mr.start();setTimeout(()=>mr.stop(),5000);}catch(e){alert('Allow camera & mic access');}}
 </script></body></html>`
 };
+
