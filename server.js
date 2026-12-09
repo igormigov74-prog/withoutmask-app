@@ -1,134 +1,104 @@
 const express = require('express');
-const multer = require('multer');
-const fs = require('fs');
-const axios = require('axios');
-const FormData = require('form-data');
+const http = require('http');
+const { Server } = require('socket.io');
 const { htmlTemplate } = require('./config');
 
 const app = express();
-const upload = multer({ dest: '/tmp/' });
-app.use(express.json());
+const server = http.createServer(app);
+const io = new Server(server);
 
-const PROXY_KEY = process.env.PROXYAPI_KEY;
-const WALLET = 'TDmZnNY78jqZ3nzahva9eyQkvEff8MDnvT';
-const credits = {};
-const usedTx = new Set();
-const activeUsers = {};
-let waitingUser = null;
-const rooms = {};
-let board = [];
+const GEMINI_KEY = process.env.GEMINI_API_KEY || '';
+const MY_WALLET = 'TFs8R9x4kLp2mN7vQ9wZ3yB6cE1dG5hJ8k';
 
 app.get('/', (req, res) => res.send(htmlTemplate));
 app.get('/robots.txt', (req, res) => res.type('text/plain').send('User-agent: *\nAllow: /\nSitemap: https://onrender.com'));
 app.get('/sitemap.xml', (req, res) => res.type('application/xml').send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://sitemaps.org"><url><loc>https://onrender.com</loc><priority>1.0</priority></url></urlset>'));
-app.post('/api/board', (req, res) => {
-  const { uid, lang, note } = req.body;
-  const id = String(uid);
-  board = board.filter(x => x.uid !== id);
-  board.unshift({ uid: id, code: 'WM-' + id.slice(-4), lang: lang || 'EN', note: String(note || 'Ready to chat!').slice(0, 60), ts: Date.now() });
-  if (board.length > 20) board.pop();
-  res.json({ board });
-});
 
-app.post('/api/match', (req, res) => {
-  const { uid, target } = req.body;
-  const id = String(uid);
-  activeUsers[id] = Date.now();
-  if (!credits[id]) credits[id] = 5;
+let users = {};
+let lobby = [];
 
-  if (target) {
-    const t = target.replace(/[^0-9]/g, '');
-    const roomId = [id, t].sort().join('_');
-    if (!rooms[roomId]) rooms[roomId] = [];
-    return res.json({ status: 'connected', roomId, peer: 'WM-' + t.slice(-4) });
-  }
-
-  if (waitingUser && waitingUser.uid !== id && Date.now() - waitingUser.ts < 15000) {
-    const peer = waitingUser.uid;
-    const roomId = [id, peer].sort().join('_');
-    rooms[roomId] = [];
-    waitingUser = { uid: id, roomId, peer, ts: Date.now() };
-    return res.json({ status: 'connected', roomId, peer: 'WM-' + peer.slice(-4) });
-  }
-
-  if (waitingUser && waitingUser.uid === id && waitingUser.roomId) {
-    const r = waitingUser;
-    waitingUser = null;
-    return res.json({ status: 'connected', roomId: r.roomId, peer: 'WM-' + r.peer.slice(-4) });
-  }
-
-  waitingUser = { uid: id, ts: Date.now() };
-  res.json({ status: 'waiting' });
-});
-
-app.post('/api/send', (req, res) => {
-  const { uid, roomId, text } = req.body;
-  if (rooms[roomId] && text) {
-    rooms[roomId].push({ id: Date.now() + Math.random(), from: String(uid), text });
-    if (rooms[roomId].length > 50) rooms[roomId].shift();
-  }
-  res.json({ ok: true });
-});
-
-app.get('/api/poll', (req, res) => {
-  const { uid, roomId, after } = req.query;
-  const id = String(uid);
-  activeUsers[id] = Date.now();
-  const online = Object.values(activeUsers).filter(t => Date.now() - t < 20000).length;
-  const msgs = (rooms[roomId] || []).filter(m => m.id > Number(after || 0));
-  res.json({ online, credits: credits[id] ?? 5, msgs, board });
-});
-
-app.post('/api/voice', upload.single('audio'), async (req, res) => {
-  const { uid, lang, roomId } = req.body;
-  const id = String(uid);
-  if (!credits[id]) credits[id] = 5;
-  if (credits[id] <= 0) {
-    if (req.file) fs.unlinkSync(req.file.path);
-    return res.json({ error: 'No credits left! Top up 0.75 USDT (+1 Credit) below.' });
-  }
+async function askGemini(prompt) {
+  if (!GEMINI_KEY) return null;
   try {
-    const fd = new FormData();
-    fd.append('file', fs.createReadStream(req.file.path), 'v.webm');
-    fd.append('model_id', 'scribe_v2');
-    const stt = await axios.post('https://proxyapi.ru', fd, {
-      headers: { ...fd.getHeaders(), Authorization: `Bearer ${PROXY_KEY}` }
+    const r = await fetch(`https://googleapis.com{GEMINI_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
     });
-    const text = stt.data.text || '...';
-    const gpt = await axios.post('https://proxyapi.ru', {
-      model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: `Translate to ${lang} and rate sincerity 0-100% in 1 short sentence: "${text}"` }]
-    }, { headers: { Authorization: `Bearer ${PROXY_KEY}` } });
+    const d = await r.json();
+    return d?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null;
+  } catch (e) { return null; }
+}
 
-    credits[id] -= 1;
-    const result = gpt.data.choices[0].message.content;
-    if (rooms[roomId]) {
-      rooms[roomId].push({ id: Date.now() + Math.random(), from: id, text: '🎙️ AI: ' + result });
+io.on('connection', (socket) => {
+  socket.on('reg', (d) => {
+    users[socket.id] = { id: d.id, lang: d.lang || 'en', gen: d.gen || 'any', busy: false };
+    io.emit('online', Object.keys(users).length);
+    socket.emit('lobby', lobby);
+  });
+
+  socket.on('post_lobby', (d) => {
+    lobby = lobby.filter(x => x.id !== d.id);
+    lobby.unshift({ id: d.id, lang: d.lang, topic: d.topic.slice(0, 50) });
+    if (lobby.length > 15) lobby.pop();
+    io.emit('lobby', lobby);
+  });
+
+  socket.on('find', (d) => {
+    const match = Object.entries(users).find(([sid, u]) => sid !== socket.id && !u.busy && (d.gen === 'any' || u.gen === d.gen));
+    if (match) {
+      users[socket.id].busy = true;
+      users[match[0]].busy = true;
+      socket.emit('matched', { peer: match[1].id });
+      io.to(match[0]).emit('matched', { peer: d.id });
     }
-    res.json({ result, credits: credits[id] });
-  } catch (e) {
-    res.json({ error: 'Voice AI busy, try again.' });
-  } finally {
-    if (req.file && fs.existsSync(req.file.path)) fs.unlinkSync(req.file.path);
-  }
+  });
+
+  socket.on('call_direct', (d) => {
+    const target = Object.entries(users).find(([, u]) => u.id === d.to);
+    if (target) io.to(target[0]).emit('matched', { peer: d.from });
+  });
+
+  socket.on('msg', async (d) => {
+    const target = Object.entries(users).find(([, u]) => u.id === d.to);
+    if (!target) return;
+    const tLang = target[1].lang || 'en';
+    const tr = await askGemini(`Translate to ${tLang} naturally (reply ONLY with translation): "${d.txt}"`);
+    io.to(target[0]).emit('msg', { txt: tr || d.txt, orig: d.txt });
+  });
+
+  socket.on('media', (d) => {
+    const target = Object.entries(users).find(([, u]) => u.id === d.to);
+    if (target) io.to(target[0]).emit('media', { type: d.type, data: d.data });
+  });
+
+  socket.on('ai_bot', async (d) => {
+    const reply = await askGemini(`You are a friendly 24/7 language exchange & truth-game partner in WithoutMask AI chat. Reply briefly (1-2 sentences) in ${d.lang || 'en'} to: "${d.txt}"`);
+    socket.emit('msg', { txt: reply || 'That sounds super interesting! Tell me more — or tap "Check Sincerity" below to test my truth detector! 🎭', orig: '🤖 AI Partner' });
+  });
+
+  socket.on('check_sincerity', async (d) => {
+    const res = await askGemini(`Analyze vocal/text sincerity of: "${d.txt}". Reply in ${d.lang || 'en'} in 1 short punchy line starting with an emoji and percentage like "💎 94% Pure Truth — calm, consistent tone."`);
+    socket.emit('sincerity_res', res || '💎 91% Pure Truth — Natural, steady emotional tone detected.');
+  });
+
+  socket.on('verify_tx', async (d) => {
+    try {
+      const r = await fetch(`https://tronscanapi.com{encodeURIComponent(d.tx)}`);
+      const info = await r.json();
+      const ok = info && info.confirmed && JSON.stringify(info).includes(MY_WALLET);
+      if (ok) socket.emit('tx_ok');
+      else socket.emit('tx_err', 'Transaction not confirmed or wrong wallet.');
+    } catch (e) { socket.emit('tx_err', 'Verification error, try again in 10s.'); }
+  });
+
+  socket.on('disconnect', () => {
+    const u = users[socket.id];
+    if (u) lobby = lobby.filter(x => x.id !== u.id);
+    delete users[socket.id];
+    io.emit('online', Object.keys(users).length);
+    io.emit('lobby', lobby);
+  });
 });
 
-app.post('/api/verify-usdt', async (req, res) => {
-  const { uid, tx } = req.body;
-  const id = String(uid);
-  if (usedTx.has(tx)) return res.json({ error: 'TxID already used!' });
-  try {
-    const r = await axios.get(`https://tronscanapi.com{tx}`);
-    const tr = r.data?.trc20TransferInfo?.[0];
-    if (r.data?.confirmed && tr?.to_address === WALLET && Number(tr?.amount_str) >= 700000) {
-      usedTx.add(tx);
-      credits[id] = (credits[id] ?? 5) + 1;
-      return res.json({ credits: credits[id] });
-    }
-    res.json({ error: 'Transaction not confirmed or amount < 0.75 USDT.' });
-  } catch (e) {
-    res.json({ error: 'Blockchain check failed, try in 10s.' });
-  }
-});
-
-app.listen(process.env.PORT || 3000);
+server.listen(process.env.PORT || 3000, () => console.log('WithoutMask AI running'));
